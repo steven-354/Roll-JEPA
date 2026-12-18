@@ -5,6 +5,7 @@ from pathlib import Path
 import torch
 from omegaconf import OmegaConf
 from torch.utils.data import DataLoader
+from torch.utils.tensorboard import SummaryWriter
 
 from dataloader.libero_dataset import collate_fn, create_jepa_dataset
 from models.losses import jepa_action_loss
@@ -153,6 +154,12 @@ def main():
     run_dir = Path(args.save_dir) / run_name
     run_dir.mkdir(parents=True, exist_ok=True)
     OmegaConf.save(config, run_dir / "config_roll_jepa.yaml")
+
+    # TensorBoard: log directory inside the run directory
+    tb_log_dir = run_dir / "tensorboard"
+    tb_log_dir.mkdir(parents=True, exist_ok=True)
+    writer = SummaryWriter(log_dir=str(tb_log_dir))
+
     end_epoch = min(config.training.epochs, args.stop_epoch or config.training.epochs)
     print(
         f"device={device}, params={model.action_output.weight.dtype}, bf16_autocast={use_bf16}, "
@@ -200,6 +207,16 @@ def main():
             global_step += 1
             batches += 1
             epoch_loss += loss.detach()
+
+            # TensorBoard: log per-step metrics
+            writer.add_scalar("train/loss", float(loss.detach()), global_step)
+            writer.add_scalar("train/action_loss", float(info["current_action_loss"]), global_step)
+            writer.add_scalar("train/next_action_loss", float(info["next_action_loss"]), global_step)
+            writer.add_scalar("train/future_feature_loss", float(info["future_feature_loss"]), global_step)
+            writer.add_scalar("lr/vision", optimizer.param_groups[0]["lr"], global_step)
+            writer.add_scalar("lr/action", optimizer.param_groups[1]["lr"], global_step)
+            writer.add_scalar("lr/future", optimizer.param_groups[2]["lr"], global_step)
+
             if global_step % 20 == 0 or global_step in (1, warmup_steps, total_steps):
                 print(
                     f"epoch={epoch + 1} step={global_step} loss={float(loss.detach()):.6f} "
@@ -213,7 +230,12 @@ def main():
             scheduler.step()
         if batches == 0:
             raise RuntimeError("No training batches were produced")
-        print(f"epoch={epoch + 1} mean_loss={float(epoch_loss / batches):.6f}")
+        epoch_mean_loss = float(epoch_loss / batches)
+        print(f"epoch={epoch + 1} mean_loss={epoch_mean_loss:.6f}")
+
+        # TensorBoard: log per-epoch metrics
+        writer.add_scalar("epoch/mean_loss", epoch_mean_loss, epoch + 1)
+        writer.add_scalar("epoch/batches", batches, epoch + 1)
 
         if (epoch + 1) % config.training.save_interval_epoch == 0 or (epoch + 1) == end_epoch:
             checkpoint_path = run_dir / f"checkpoint_epoch_{epoch + 1}.pt"
@@ -223,6 +245,8 @@ def main():
                 backbone_unfreeze_epoch=unfreeze_epoch
             )
             print(f"Saved {checkpoint_path}")
+
+    writer.close()
 
 
 if __name__ == "__main__":

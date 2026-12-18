@@ -9,11 +9,11 @@ dataset:
   - libero_object
   - libero_10
   dataset_dirs:
-    libero_goal: /root/autodl-tmp/libero_dataset_hdf5_224/libero_goal_hdf5_224
-    libero_spatial: /root/autodl-tmp/libero_dataset_hdf5_224/libero_spatial_hdf5_224
-    libero_object: /root/autodl-tmp/libero_dataset_hdf5_224/libero_object_hdf5_224
-    libero_10: /root/autodl-tmp/libero_dataset_hdf5_224/libero_10_hdf5_224
-  norm_stats_path: /root/autodl-tmp/libero_dataset_hdf5_224/libero_all_stats_proprio7.json
+    libero_goal: /workspace/libero_dataset_hdf5_224/libero_goal_hdf5_224
+    libero_spatial: /workspace/libero_dataset_hdf5_224/libero_spatial_hdf5_224
+    libero_object: /workspace/libero_dataset_hdf5_224/libero_object_hdf5_224
+    libero_10: /workspace/libero_dataset_hdf5_224/libero_10_hdf5_224
+  norm_stats_path: configs/libero_all_stats_proprio7.json
   data_mode: clean
   camera_names:
   - robot0_eye_in_hand

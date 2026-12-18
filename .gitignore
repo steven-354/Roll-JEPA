@@ -31,6 +31,17 @@ wandb/
 *.safetensors
 *.onnx
 
+# Datasets (large, downloaded externally; see docker/DOCKER_SETUP.md)
+libero_dataset_original/
+libero_dataset_hdf5_224/
+data/
+
+# Third-party simulation environment (vendored copy, not part of this repo)
+LIBERO-master/
+
+# Jupyter notebook checkpoints
+.ipynb_checkpoints/
+
 # Operating system files
 .DS_Store
 Thumbs.db
